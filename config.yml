@@ -90,5 +90,11 @@ imageTransports:
 # are not routed to this bridge. Default is false (NSFW-free).
 nsfw: false
 
+# Seconds to pause after each successful submit before popping the next generation.
+# With threads > 1 each worker thread pauses independently, so the overall pop
+# rate is roughly threads / postJobDelay pops per second.
+# 0 = no delay (the default, i.e. today's behavior). Text worker only.
+postJobDelay: 0
+
 # The number of threads to enable for the text worker. For interrogation, this is only set to 1 by default.
 threads: 1

@@ -100,6 +100,7 @@ public class TextHordeRunnable implements Runnable {
     private final String[] imageTransports;
     private final int threads;
     private final boolean nsfw;
+    private final int postJobDelay;
 
     private boolean isRunning = true;
     private int failedRequestsCount = 0;
@@ -153,6 +154,7 @@ public class TextHordeRunnable implements Runnable {
                     }
 
                     bridge.getLogger().info((threads > 1 ? "[Thread " + threadID + "] " : "") + "Submitted generation " + currentId + " for the reward of " + rewardObject.getDouble("reward") + " kudos");
+                    sleepAfterJob();
                 }
             } else if (bd.getResponseCode() == 404) {
                 bridge.getLogger().warn((threads > 1 ? "[Thread " + threadID + "] " : "") + "Generation " + currentId + " is stale while we working on it!");
@@ -166,7 +168,20 @@ public class TextHordeRunnable implements Runnable {
         }
     }
 
-    public TextHordeRunnable(HordeBridge bridge, int threadID, String kaiURL, String kaiName, String apiKey, String clusterURL, String backupClusterURL, String[] priorityUsernames, boolean enableChatCompletions, boolean enablePromptJobs, boolean disableKoboldClientVerifier, String model, int maxTokens, int maxTokenLength, String[] chatFeatures, String[] imageTransports, int threads, boolean nsfw) {
+    // Pause after a successful submit; skipped when postJobDelay is 0.
+    // With threads > 1 each thread pauses independently, so the overall pop
+    // rate is roughly threads / postJobDelay pops per second.
+    private void sleepAfterJob() {
+        if (postJobDelay > 0) {
+            try {
+                bridge.getLogger().info("Sleeping for "+ postJobDelay +" seconds...");
+                TimeUnit.SECONDS.sleep(postJobDelay);
+            } catch (InterruptedException ignored) {
+            }
+        }
+    }
+
+    public TextHordeRunnable(HordeBridge bridge, int threadID, String kaiURL, String kaiName, String apiKey, String clusterURL, String backupClusterURL, String[] priorityUsernames, boolean enableChatCompletions, boolean enablePromptJobs, boolean disableKoboldClientVerifier, String model, int maxTokens, int maxTokenLength, String[] chatFeatures, String[] imageTransports, int threads, boolean nsfw, int postJobDelay) {
         this.bridge = bridge;
         this.threadID = threadID;
         this.kaiURL = kaiURL;
@@ -185,6 +200,7 @@ public class TextHordeRunnable implements Runnable {
         this.imageTransports = imageTransports;
         this.threads = threads;
         this.nsfw = nsfw;
+        this.postJobDelay = postJobDelay;
     }
 
     @Override
@@ -412,6 +428,7 @@ public class TextHordeRunnable implements Runnable {
                                         bd = BrowserClient.executePOSTRequestString(new URL((useBackupCluster ? backupClusterURL : clusterURL) + "/api/v2/generate/text/submit"), submitObject.toString(), headers);
 
                                         if (bd.getResponseCode() == 200) {
+                                            sleepAfterJob();
                                             if (generation == null) {
                                                 failedRequestsCount++;
 
@@ -446,6 +463,7 @@ public class TextHordeRunnable implements Runnable {
                                         bd = BrowserClient.executePOSTRequestString(new URL((useBackupCluster ? backupClusterURL : clusterURL) + "/api/v2/generate/text/submit"), submitObject.toString(), headers);
 
                                         if (bd.getResponseCode() == 200) {
+                                            sleepAfterJob();
                                             if (generation == null) {
                                                 failedRequestsCount++;
 

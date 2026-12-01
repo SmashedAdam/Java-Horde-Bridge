@@ -40,6 +40,8 @@ public class HordeConfig {
 
     private boolean nsfw;
 
+    private int postJobDelay;
+
     public String getWorkerName() {
         return workerName;
     }
@@ -110,5 +112,9 @@ public class HordeConfig {
 
     public boolean isNsfw() {
         return nsfw;
+    }
+
+    public int getPostJobDelay() {
+        return postJobDelay;
     }
 }
